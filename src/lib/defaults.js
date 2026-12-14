@@ -86,10 +86,10 @@ export const LOG_CATEGORIES = [
   { id: 'perfiles', label: 'Perfiles' },
 ];
 
-// Intervalos exactos cada 30 minutos (07:00 a 23:30) para seleccionar sin escribir
+// Intervalos exactos cada 30 minutos (05:00 a 23:30) para seleccionar sin escribir
 export const TIME_OPTIONS = (() => {
   const list = [];
-  for (let mins = 7 * 60; mins <= 23 * 60 + 30; mins += 30) {
+  for (let mins = 5 * 60; mins <= 23 * 60 + 30; mins += 30) {
     const h = String(Math.floor(mins / 60)).padStart(2, '0');
     const m = String(mins % 60).padStart(2, '0');
     list.push(`${h}:${m}`);
@@ -172,7 +172,7 @@ export function getDefaultTimesForSlot(slot) {
   if (!bounds) {
     return { startTime: '08:00', endTime: '08:30' };
   }
-  const startMin = Math.max(7 * 60, Math.min(23 * 60, Math.round(bounds.start / 30) * 30));
+  const startMin = Math.max(5 * 60, Math.min(23 * 60, Math.round(bounds.start / 30) * 30));
   const endMin = Math.min(23 * 60 + 30, startMin + 30);
   return {
     startTime: formatMinutesToTime(startMin),
@@ -204,7 +204,7 @@ export function createSeedData() {
   return {
     profiles: [],
     timeSlots: [
-      { id: 'slot-manana', label: 'Mañana', range: '07:00–10:00', order: 0 },
+      { id: 'slot-manana', label: 'Mañana', range: '05:00–12:00', order: 0 },
       { id: 'slot-mediodia', label: 'Mediodía', range: '12:00–15:00', order: 1 },
       { id: 'slot-tarde', label: 'Tarde', range: '16:00–19:00', order: 2 },
       { id: 'slot-noche', label: 'Noche', range: '20:00–22:00', order: 3 },

@@ -223,10 +223,20 @@ export function subscribeAll({ onData, onStatus, onError }) {
   const unsubs = [];
 
   let ensuredBaseSlots = false;
+  let migratedMorningSlot = false;
 
   const handleCollection = (colName, docs) => {
     snapshotState[colName] = docs;
     loaded.add(colName);
+    if (colName === 'timeSlots' && !migratedMorningSlot) {
+      const legacyMorning = docs.find((s) => s.id === 'slot-manana' && s.range === '07:00–10:00');
+      if (legacyMorning) {
+        migratedMorningSlot = true;
+        setDoc(doc(db, 'timeSlots', 'slot-manana'), { ...legacyMorning, range: '05:00–12:00' }, { merge: true }).catch(
+          (err) => console.warn('No se pudo actualizar el rango de Mañana:', err)
+        );
+      }
+    }
     if (loaded.size === COLLECTIONS.length) {
       onStatus?.(navigator.onLine ? 'firestore' : 'offline');
       // En un proyecto Firestore recién creado, carga solo los 4 bloques horarios base
