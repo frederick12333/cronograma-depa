@@ -1,0 +1,285 @@
+---
+import { AVATAR_COLORS, AVATAR_ICONS } from "../lib/defaults.js";
+import { AVATAR_ICON_SVGS, UI_ICONS } from "../lib/icons.js";
+import { renderChoreIconBadgeHtml, renderIconBadgeHtml } from "../lib/iconCatalog.js";
+---
+
+<!-- Pantalla de bienvenida tipo selector de perfiles (sin contraseñas) -->
+<section
+  id="profile-selector-screen"
+  aria-labelledby="selector-heading"
+  class="min-h-dvh flex flex-col justify-between px-3.5 py-6 sm:px-8 sm:py-12 max-w-5xl mx-auto"
+>
+  <header class="flex items-center justify-between gap-2.5">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-[var(--radius-control)] border-2 border-ink bg-terra text-white flex items-center justify-center font-display font-bold text-lg shadow-[2px_2px_0px_#1E1B16] shrink-0">
+        D
+      </div>
+      <div class="min-w-0">
+        <p class="font-display font-bold text-base sm:text-lg leading-tight text-ink truncate">
+          Tablero del Depa
+        </p>
+        <p class="text-[11px] font-medium text-ink-muted tabular-mono truncate">
+          LIMPIEZA · PRODUCTOS · YAPE
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      id="selector-sync-badge"
+      class="tactile-btn min-h-[40px] px-2.5 sm:px-3 py-1.5 bg-card text-[11px] sm:text-xs font-semibold text-ink inline-flex items-center gap-1.5 shrink-0"
+      title="Ver estado de sincronización"
+    >
+      <span class="w-2 h-2 rounded-full bg-ochre shrink-0" id="selector-sync-dot"></span>
+      <span id="selector-sync-text" class="max-w-[100px] sm:max-w-none truncate">Cargando...</span>
+    </button>
+  </header>
+
+  <main class="my-8 sm:my-14">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-7 sm:mb-10">
+      <div>
+        <p class="text-xs uppercase tracking-[0.12em] font-semibold text-terra-dark tabular-mono mb-2">
+          Acceso sin contraseña
+        </p>
+        <h1 id="selector-heading" class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.08]">
+          ¿Quién eres?
+        </h1>
+        <p class="mt-2.5 text-sm sm:text-base text-ink-muted max-w-xl leading-relaxed">
+          Elige tu tarjeta para asumir tus turnos, elegir tu horario y registrar tu propio Yape.
+        </p>
+      </div>
+
+      <!-- Íconos vectoriales decorativos de la casa -->
+      <div class="flex items-center gap-2 self-start sm:self-end" aria-hidden="true">
+        <span class="-rotate-3" set:html={renderChoreIconBadgeHtml("bano", "w-11 h-11 sm:w-12 sm:h-12")} />
+        <span class="rotate-3 -mt-1.5" set:html={renderChoreIconBadgeHtml("basura", "w-11 h-11 sm:w-12 sm:h-12")} />
+        <span class="-rotate-2" set:html={renderIconBadgeHtml("sponge", "utensilios", "w-11 h-11 sm:w-12 sm:h-12")} />
+      </div>
+    </div>
+
+    <!-- Aviso de error de red si Firestore falla -->
+    <div
+      id="selector-error-banner"
+      hidden
+      role="alert"
+      class="mb-6 paper-panel p-4 bg-terra-tint border-terra text-ink flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <p id="selector-error-text" class="text-sm font-medium text-terra-dark"></p>
+      <button
+        type="button"
+        id="selector-retry-btn"
+        class="tactile-btn min-h-[44px] px-4 py-2 bg-card text-ink text-sm font-semibold shrink-0"
+      >
+        Reintentar
+      </button>
+    </div>
+
+    <!-- Grilla de perfiles + skeleton de carga -->
+    <div
+      id="profiles-grid"
+      class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5"
+      aria-live="polite"
+    >
+      <div class="paper-panel p-4 sm:p-5 flex flex-col items-center gap-3">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl skeleton-bar"></div>
+        <div class="w-24 h-5 skeleton-bar"></div>
+        <div class="w-16 h-3.5 skeleton-bar"></div>
+      </div>
+      <div class="paper-panel p-4 sm:p-5 flex flex-col items-center gap-3">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl skeleton-bar"></div>
+        <div class="w-20 h-5 skeleton-bar"></div>
+        <div class="w-16 h-3.5 skeleton-bar"></div>
+      </div>
+      <div class="paper-panel p-5 hidden sm:flex flex-col items-center gap-3">
+        <div class="w-20 h-20 rounded-xl skeleton-bar"></div>
+        <div class="w-28 h-5 skeleton-bar"></div>
+        <div class="w-20 h-3.5 skeleton-bar"></div>
+      </div>
+      <div class="paper-panel p-5 hidden lg:flex flex-col items-center gap-3">
+        <div class="w-20 h-20 rounded-xl skeleton-bar"></div>
+        <div class="w-24 h-5 skeleton-bar"></div>
+        <div class="w-20 h-3.5 skeleton-bar"></div>
+      </div>
+    </div>
+
+    <div class="mt-7 sm:mt-8 flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-rule">
+      <button
+        type="button"
+        id="toggle-manage-profiles-btn"
+        class="tactile-btn min-h-[44px] px-4 py-2 bg-card text-ink text-sm font-semibold inline-flex items-center gap-2 hover:bg-paper-sunk"
+      >
+        <Fragment set:html={UI_ICONS.edit} />
+        <span id="manage-profiles-label">Administrar perfiles</span>
+      </button>
+
+      <p id="selector-sample-note" class="text-xs text-ink-muted max-w-md">
+        Crea tu perfil en segundos sin contraseñas ni correos para empezar a organizar el departamento.
+      </p>
+    </div>
+  </main>
+
+  <footer class="pt-4 border-t border-rule text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
+    <span>Tablero compartido del departamento · Sin contraseñas</span>
+    <span class="tabular-mono">Basura: Lun y Vie · Moneda: Soles (S/)</span>
+  </footer>
+</section>
+
+<!-- Modal para crear o editar perfil -->
+<dialog
+  id="profile-modal"
+  aria-labelledby="profile-modal-title"
+  class="max-w-md"
+>
+  <form id="profile-form" class="paper-card p-4 sm:p-6 bg-card shadow-[6px_6px_0px_#1E1B16]" novalidate>
+    <div class="flex items-start justify-between gap-3 mb-4 sm:mb-5">
+      <div class="min-w-0">
+        <h2 id="profile-modal-title" class="font-display text-xl sm:text-2xl font-bold text-ink">
+          Nuevo perfil
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
+          Sin cuenta ni contraseña. Visible al instante para todos.
+        </p>
+      </div>
+      <button
+        type="button"
+        data-close-dialog="profile-modal"
+        aria-label="Cerrar ventana"
+        class="tactile-btn min-h-[44px] min-w-[44px] bg-paper text-ink inline-flex items-center justify-center shrink-0"
+      >
+        <Fragment set:html={UI_ICONS.close} />
+      </button>
+    </div>
+
+    <input type="hidden" id="profile-id-input" value="" />
+
+    <!-- Vista previa en vivo del avatar -->
+    <div class="mb-4 p-3 bg-paper rounded-[var(--radius-control)] border border-rule flex items-center gap-3">
+      <div
+        id="profile-avatar-preview"
+        class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 border-ink text-white font-display font-bold text-xl sm:text-2xl flex items-center justify-center shadow-[2px_2px_0px_#1E1B16] shrink-0"
+        style="background-color: #A83E28;"
+      >
+        ?
+      </div>
+      <div class="min-w-0">
+        <p id="profile-name-preview" class="font-bold text-ink truncate">Tu nombre</p>
+        <p id="profile-room-preview" class="text-xs text-ink-muted truncate">Cuarto o piso</p>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <label for="profile-name-input" class="block text-sm font-semibold text-ink mb-1.5">
+          Nombre o apodo <span class="text-terra-dark">*</span>
+        </label>
+        <input
+          type="text"
+          id="profile-name-input"
+          name="name"
+          maxlength="32"
+          required
+          placeholder="Ej. Andrea Mendoza"
+          class="w-full min-h-[44px] px-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink placeholder:text-ink-soft"
+        />
+        <p id="profile-name-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+      </div>
+
+      <div>
+        <label for="profile-room-input" class="block text-sm font-semibold text-ink mb-1.5">
+          Cuarto o piso <span class="text-terra-dark">*</span>
+        </label>
+        <input
+          type="text"
+          id="profile-room-input"
+          name="room"
+          maxlength="36"
+          required
+          placeholder="Ej. Cuarto 3 · Piso 2"
+          class="w-full min-h-[44px] px-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink placeholder:text-ink-soft"
+        />
+        <p id="profile-room-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+      </div>
+
+      <fieldset>
+        <legend class="text-sm font-semibold text-ink mb-2">Color de ficha</legend>
+        <div class="flex flex-wrap gap-2" id="profile-color-options">
+          {AVATAR_COLORS.map((c, idx) => (
+            <label class="relative">
+              <input
+                type="radio"
+                name="profileColor"
+                value={c.hex}
+                checked={idx === 0}
+                class="sr-only peer"
+              />
+              <span
+                class="w-10 h-10 rounded-[var(--radius-control)] border-2 border-ink flex items-center justify-center text-white peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-ink peer-focus-visible:ring-2 peer-focus-visible:ring-terra transition-transform peer-checked:scale-105"
+                style={`background-color: ${c.hex};`}
+                title={c.label}
+              >
+                <span class="sr-only">{c.label}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="text-sm font-semibold text-ink mb-2">Símbolo del avatar</legend>
+        <div class="grid grid-cols-6 gap-1.5 sm:gap-2" id="profile-icon-options">
+          {AVATAR_ICONS.map((ic, idx) => (
+            <label>
+              <input
+                type="radio"
+                name="profileIcon"
+                value={ic.id}
+                checked={idx === 0}
+                class="sr-only peer"
+              />
+              <span
+                class="min-h-[44px] rounded-[var(--radius-control)] border-2 border-rule bg-paper flex items-center justify-center text-ink font-display font-bold text-sm peer-checked:border-ink peer-checked:bg-ink peer-checked:text-card peer-focus-visible:ring-2 peer-focus-visible:ring-terra transition-colors"
+                title={ic.label}
+              >
+                {ic.id === "initial" ? (
+                  "AB"
+                ) : (
+                  <span class="w-7 h-7 flex items-center justify-center" set:html={AVATAR_ICON_SVGS[ic.id]} />
+                )}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="mt-5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-4 border-t border-rule">
+      <button
+        type="button"
+        id="profile-delete-btn"
+        hidden
+        class="tactile-btn min-h-[44px] px-3.5 py-2 bg-terra-tint text-terra-dark border-terra font-semibold text-sm inline-flex items-center justify-center gap-1.5"
+      >
+        <Fragment set:html={UI_ICONS.trash} />
+        Eliminar
+      </button>
+
+      <div class="flex flex-col-reverse sm:flex-row gap-2.5 sm:ml-auto w-full sm:w-auto">
+        <button
+          type="button"
+          data-close-dialog="profile-modal"
+          class="tactile-btn min-h-[44px] px-4 py-2 bg-paper text-ink font-semibold text-sm hover:bg-paper-sunk"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          id="profile-submit-btn"
+          class="tactile-btn min-h-[44px] px-5 py-2 bg-ink text-card font-bold text-sm hover:bg-terra-dark"
+        >
+          Guardar perfil
+        </button>
+      </div>
+    </div>
+  </form>
+</dialog>

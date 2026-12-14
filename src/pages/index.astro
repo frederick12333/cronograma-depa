@@ -1,16 +1,56 @@
 ---
+import Layout from "../layouts/Layout.astro";
+import ProfileSelector from "../components/ProfileSelector.astro";
+import Header from "../components/Header.astro";
+import ScheduleBoard from "../components/ScheduleBoard.astro";
+import ProductsBoard from "../components/ProductsBoard.astro";
+import ActivityLog from "../components/ActivityLog.astro";
+import ConfirmModal from "../components/ConfirmModal.astro";
+import SyncInfoModal from "../components/SyncInfoModal.astro";
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout>
+  <div id="app-root" class="min-h-dvh flex flex-col">
+    <!-- Flujo de acceso sin contraseña (selector de perfiles estilo Netflix) -->
+    <ProfileSelector />
+
+    <!-- Tablero principal colaborativo -->
+    <div id="app-shell" class="hidden min-h-dvh flex flex-col">
+      <Header />
+
+      <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
+        <ScheduleBoard />
+        <ProductsBoard />
+        <ActivityLog />
+      </main>
+
+      <footer class="mt-auto border-t border-rule bg-paper">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-ink-muted">
+          <p>
+            Tablero del Depa · Limpieza semanal, inventario y cuotas compartidas en Soles (<span class="tabular-mono">S/</span>).
+          </p>
+          <p class="tabular-mono">
+            Basura: solo Lunes y Viernes · Horarios cada 30 min
+          </p>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Modales globales -->
+    <ConfirmModal />
+    <SyncInfoModal />
+
+    <!-- Región de notificaciones flotantes (toasts) -->
+    <div
+      id="toast-region"
+      aria-live="polite"
+      aria-atomic="false"
+      class="pointer-events-none fixed bottom-4 right-3 left-3 sm:left-auto sm:right-4 z-50 flex flex-col items-end gap-2.5"
+    >
+    </div>
+  </div>
+
+  <script>
+    import "../lib/app.js";
+  </script>
+</Layout>

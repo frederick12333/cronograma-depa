@@ -1,0 +1,418 @@
+@import "tailwindcss";
+
+@theme {
+  /* Paper & Ink palette (editorial stationery house board) */
+  --color-paper: #F6F3EC;
+  --color-paper-sunk: #ECE6DA;
+  --color-card: #FFFDF9;
+  --color-ink: #1E1B16;
+  --color-ink-muted: #5A5347;
+  --color-ink-soft: #6E6659;
+  --color-rule: #D6CEBE;
+  --color-rule-strong: #B9AE99;
+
+  /* Core 1: Terracotta (primary warmth, bathroom, destructive confirmation) */
+  --color-terra: #A83E28;
+  --color-terra-dark: #872E1B;
+  --color-terra-tint: #F7E7E2;
+
+  /* Core 2: Sage forest (completed chores, valid Mon/Fri trash rule, healthy stock) */
+  --color-sage: #2A5C48;
+  --color-sage-dark: #1E4435;
+  --color-sage-tint: #E2EEE8;
+
+  /* Accent: Warm ochre (warnings, low stock, pending payments, today highlight) */
+  --color-ochre: #8C5800;
+  --color-ochre-tint: #F5E7C4;
+  --color-ochre-border: #C48A22;
+
+  /* Yape stamp accent (flat editorial plum, zero gradients) */
+  --color-yape: #6B2D5C;
+  --color-yape-dark: #4F1F44;
+  --color-yape-tint: #F3E8F0;
+
+  /* Typography */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii (deliberate tactile hierarchy: never all pills) */
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+  --radius-stamp: 0.375rem;
+
+  /* Tactile offset shadows */
+  --shadow-card: 3px 3px 0px #1E1B16;
+  --shadow-chip: 2px 2px 0px #1E1B16;
+  --shadow-lift: 4px 4px 0px #1E1B16;
+  --shadow-modal: 6px 6px 0px #1E1B16;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-paper);
+    /* Subtle organic cotton paper speckle, zero blueprint grid */
+    background-image:
+      radial-gradient(rgba(30, 27, 22, 0.032) 0.7px, transparent 0.7px);
+    background-size: 14px 14px;
+    overflow-x: clip;
+  }
+
+  /* Accessibility: pointer affordance for all enabled controls (R-39) */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* High-visibility keyboard focus ring (R-32) */
+  :focus-visible {
+    outline: 2.5px solid var(--color-terra);
+    outline-offset: 2px;
+  }
+
+  dialog {
+    color: var(--color-ink);
+    padding: 0;
+    border: none;
+    background: transparent;
+    width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    background-color: rgba(30, 27, 22, 0.56);
+    backdrop-filter: blur(2px);
+  }
+
+  @media (min-width: 640px) {
+    dialog {
+      width: 100%;
+      max-width: calc(100vw - 2rem);
+      max-height: calc(100dvh - 2rem);
+    }
+  }
+}
+
+/* Editorial tactile utility classes */
+.paper-card {
+  background-color: var(--color-card);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.paper-panel {
+  background-color: var(--color-card);
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-card);
+}
+
+.tactile-btn {
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-chip);
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.tactile-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-card);
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0.5px 0.5px 0px var(--color-ink);
+}
+
+.tactile-btn:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.tactile-tile {
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms ease;
+}
+
+.tactile-tile:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-lift);
+}
+
+.tactile-tile:active {
+  transform: translate(1px, 1px);
+  box-shadow: var(--shadow-chip);
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 40, "opsz" 36;
+}
+
+.tabular-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticker frame styling */
+.sticker-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.625rem;
+  transform: rotate(-2deg);
+  flex-shrink: 0;
+}
+
+/* Subtle diagonal stripe for forbidden trash drop cells */
+.drop-forbidden {
+  background-color: var(--color-terra-tint) !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(168, 62, 40, 0.08),
+    rgba(168, 62, 40, 0.08) 6px,
+    transparent 6px,
+    transparent 12px
+  ) !important;
+  outline: 2px dashed var(--color-terra) !important;
+  outline-offset: -3px;
+}
+
+.drop-valid {
+  background-color: var(--color-sage-tint) !important;
+  outline: 2px dashed var(--color-sage) !important;
+  outline-offset: -3px;
+}
+
+.yape-zone-active {
+  background-color: var(--color-yape-tint) !important;
+  border-color: var(--color-yape) !important;
+  border-style: solid !important;
+  transform: scale(1.015);
+}
+
+/* Rubber-stamp badge for completed tasks and paid Yape */
+.ink-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.45rem;
+  border: 1.5px solid currentColor;
+  border-radius: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+/* Draggable roommate chips */
+.roommate-chip {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  cursor: grab;
+  transition: transform 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+}
+
+.roommate-chip:active {
+  cursor: grabbing;
+}
+
+.is-dragging {
+  opacity: 0.45;
+  transform: scale(0.96);
+}
+
+/* Custom editorial range slider for consumables */
+input[type="range"].stock-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-ink);
+  background: linear-gradient(
+    to right,
+    var(--slider-fill, #2A5C48) 0%,
+    var(--slider-fill, #2A5C48) var(--slider-pct, 50%),
+    #ECE6DA var(--slider-pct, 50%),
+    #ECE6DA 100%
+  );
+  outline: none;
+}
+
+input[type="range"].stock-slider:focus-visible {
+  outline: 2.5px solid var(--color-terra);
+  outline-offset: 3px;
+}
+
+input[type="range"].stock-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 0.375rem;
+  background: #FFFDF9;
+  border: 2px solid #1E1B16;
+  box-shadow: 1.5px 1.5px 0px #1E1B16;
+  cursor: grab;
+}
+
+input[type="range"].stock-slider::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 0.375rem;
+  background: #FFFDF9;
+  border: 2px solid #1E1B16;
+  box-shadow: 1.5px 1.5px 0px #1E1B16;
+  cursor: grab;
+}
+
+/* Sticky left schedule column + horizontal touch scroll on mobile */
+.schedule-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+
+.schedule-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: var(--color-card);
+  box-shadow: 2px 0 0 rgba(30, 27, 22, 0.16);
+}
+
+thead .schedule-sticky-col {
+  z-index: 20;
+  background-color: var(--color-paper-sunk);
+}
+
+.schedule-day-snap {
+  scroll-snap-align: start;
+}
+
+/* Meaningful micro-animations (respecting reduced motion) */
+@keyframes stampPop {
+  0% { transform: scale(1.22) rotate(-6deg); opacity: 0.4; }
+  65% { transform: scale(0.95) rotate(-1deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+}
+
+@keyframes ruleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes toastIn {
+  0% { transform: translateY(14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes viewEnter {
+  0% { transform: translateY(6px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.animate-stamp {
+  animation: stampPop 260ms cubic-bezier(0.2, 0.9, 0.25, 1.2) forwards;
+}
+
+.animate-shake {
+  animation: ruleShake 320ms ease-in-out;
+}
+
+.animate-toast {
+  animation: toastIn 220ms cubic-bezier(0.2, 0.85, 0.25, 1) forwards;
+}
+
+.animate-view {
+  animation: viewEnter 180ms ease-out forwards;
+}
+
+@keyframes shimmerPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.95; }
+}
+
+.skeleton-bar {
+  background-color: var(--color-paper-sunk);
+  border-radius: 0.375rem;
+  animation: shimmerPulse 1.4s ease-in-out infinite;
+}
+
+/* Visually hidden helper for screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Active tab indicator */
+.nav-tab[aria-selected="true"] {
+  background-color: var(--color-ink);
+  color: var(--color-card);
+  box-shadow: var(--shadow-chip);
+}
+
+/* Hide scrollbars cleanly for horizontal pill rows on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Reduced motion support (R-39) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

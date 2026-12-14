@@ -1,0 +1,499 @@
+---
+import { DAYS, TIME_OPTIONS, DURATION_PRESETS } from "../lib/defaults.js";
+import { renderChoreIconBadgeHtml } from "../lib/iconCatalog.js";
+import { UI_ICONS } from "../lib/icons.js";
+---
+
+<section
+  id="panel-cronograma"
+  role="tabpanel"
+  aria-labelledby="tab-cronograma"
+  class="animate-view space-y-4 sm:space-y-6"
+>
+  <!-- Encabezado editorial del módulo -->
+  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 sm:pb-5 border-b border-rule">
+    <div class="min-w-0">
+      <p class="text-[11px] sm:text-xs uppercase tracking-[0.12em] font-semibold text-ink-muted tabular-mono mb-1.5">
+        Turnos de la semana
+      </p>
+      <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-tight text-ink leading-tight">
+        Cronograma de limpieza
+      </h1>
+      <p class="mt-1.5 sm:mt-2 text-sm sm:text-base text-ink-muted max-w-2xl">
+        Solo puedes completar, editar o borrar tus propios turnos. <strong class="text-ink">Limpiar el baño</strong> va cualquier día; <strong class="text-sage-dark">Sacar la basura</strong> solo Lunes y Viernes.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+      <button
+        type="button"
+        id="open-slot-modal-btn"
+        class="tactile-btn min-h-[44px] px-3 sm:px-4 py-2 bg-card text-ink text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-paper-sunk"
+      >
+        <Fragment set:html={UI_ICONS.clock} />
+        <span class="truncate">Intervalos</span>
+      </button>
+      <button
+        type="button"
+        id="open-task-modal-btn"
+        class="tactile-btn min-h-[44px] px-3 sm:px-4 py-2 bg-ink text-card text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 hover:bg-terra-dark"
+      >
+        <Fragment set:html={UI_ICONS.plus} />
+        <span class="truncate">Asignar tarea</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Barra de TU ficha arrastrable (bloqueada al perfil activo) -->
+  <div class="paper-panel p-3.5 sm:p-4 bg-card flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-ink-muted tabular-mono inline-flex items-center gap-1">
+          <span class="w-3.5 h-3.5 inline-flex items-center justify-center"><Fragment set:html={UI_ICONS.lock} /></span>
+          Tu ficha activa
+        </span>
+        <span class="text-xs text-ink-muted">
+          (solo puedes asumir y editar tus propios turnos)
+        </span>
+      </div>
+      <div
+        id="schedule-profile-chips"
+        class="flex flex-wrap items-center gap-2"
+        aria-label="Tu ficha arrastrable"
+      >
+        <!-- Se renderiza solo el perfil activo -->
+      </div>
+    </div>
+
+    <div class="pt-3 lg:pt-0 lg:pl-4 border-t lg:border-t-0 lg:border-l border-rule shrink-0">
+      <span class="block text-[11px] font-bold uppercase tracking-wider text-ink-muted tabular-mono mb-2">
+        Tarea al soltar tu ficha
+      </span>
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2" role="group" aria-label="Tipo de tarea predeterminado al arrastrar">
+        <button
+          type="button"
+          data-drag-task-mode="bano"
+          aria-pressed="true"
+          class="drag-mode-btn tactile-btn min-h-[44px] px-2.5 sm:px-3 py-1.5 bg-terra-tint text-terra-dark border-terra text-xs font-bold inline-flex items-center justify-center gap-2"
+        >
+          <span set:html={renderChoreIconBadgeHtml("bano", "w-6 h-6")} />
+          <span>Baño</span>
+        </button>
+        <button
+          type="button"
+          data-drag-task-mode="basura"
+          aria-pressed="false"
+          class="drag-mode-btn tactile-btn min-h-[44px] px-2.5 sm:px-3 py-1.5 bg-paper text-ink text-xs font-bold inline-flex items-center justify-center gap-2"
+        >
+          <span set:html={renderChoreIconBadgeHtml("basura", "w-6 h-6")} />
+          <span>Basura (L/V)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resumen semanal + indicación de scroll en móvil -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div id="schedule-summary-strip" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm font-medium text-ink-muted">
+      <span id="summary-total-tasks" class="tabular-mono">0 turnos asignados</span>
+      <span aria-hidden="true">·</span>
+      <span id="summary-done-tasks" class="tabular-mono text-sage-dark font-semibold">0 completados</span>
+      <span aria-hidden="true" class="hidden sm:inline">·</span>
+      <span class="inline-flex items-center gap-1.5 text-sage-dark font-semibold">
+        <span class="w-2.5 h-2.5 rounded-sm bg-sage inline-block shrink-0"></span>
+        Basura: solo Lunes y Viernes
+      </span>
+    </div>
+
+    <p class="md:hidden text-[11px] font-semibold text-ink-muted bg-paper-sunk border border-rule rounded px-2.5 py-1 self-start">
+      Desliza la tabla de lado a lado para ver los 7 días.
+    </p>
+  </div>
+
+  <!-- Banner amigable cuando el cronograma aún no tiene tareas -->
+  <div
+    id="schedule-empty-banner"
+    hidden
+    class="paper-panel p-4 bg-card border-dashed border-ink/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+  >
+    <p class="text-sm text-ink-muted">
+      <strong class="text-ink">Aún no hay tareas.</strong> Pulsa <strong>Asignar tarea</strong>, toca cualquier celda o arrastra tu ficha para registrar tu primer turno.
+    </p>
+  </div>
+
+  <!-- Tabla semanal interactiva SIEMPRE visible (móvil: sticky izquierda + mín. 3 días visibles con scroll horizontal) -->
+  <div id="schedule-table-container" class="paper-card overflow-hidden">
+    <div class="schedule-table-wrap">
+      <table class="w-full border-collapse min-w-[666px] md:min-w-[980px] text-left table-fixed md:table-auto">
+        <thead>
+          <tr id="schedule-table-head" class="bg-paper-sunk border-b-2 border-ink">
+            <th
+              scope="col"
+              class="schedule-sticky-col w-[78px] min-w-[78px] max-w-[78px] md:w-[196px] md:min-w-[180px] md:max-w-none px-1.5 md:px-4 py-2.5 md:py-3.5 text-[10px] md:text-xs uppercase tracking-[0.04em] md:tracking-[0.08em] font-bold text-ink border-r-2 border-ink leading-tight"
+            >
+              <span class="md:hidden">Hora</span>
+              <span class="hidden md:inline">Horario / Intervalo</span>
+            </th>
+            {DAYS.map((d) => (
+              <th
+                scope="col"
+                data-day-col-header={d.id}
+                class="schedule-day-snap px-1 md:px-2.5 py-2 md:py-3 text-center border-r border-rule last:border-r-0 w-[84px] min-w-[84px] md:w-auto md:min-w-[132px]"
+              >
+                <div class="flex flex-col items-center gap-0.5 md:gap-1">
+                  <span class="font-display font-bold text-sm md:text-base text-ink leading-none">
+                    <span class="md:hidden">{d.short}</span>
+                    <span class="hidden md:inline">{d.label}</span>
+                  </span>
+                  <div class="flex flex-wrap items-center justify-center gap-0.5 md:gap-1">
+                    <span
+                      data-today-tag={d.id}
+                      hidden
+                      class="tabular-mono text-[9px] md:text-[10px] font-bold px-1 md:px-1.5 py-0.5 rounded bg-ochre-tint text-ink border border-ochre-border leading-none"
+                    >
+                      Hoy
+                    </span>
+                    {d.trashAllowed && (
+                      <span
+                        class="tabular-mono text-[9px] md:text-[10px] font-semibold px-1 md:px-1.5 py-0.5 rounded bg-sage-tint text-sage-dark border border-sage/40 leading-none"
+                        title="Día permitido para sacar la basura"
+                      >
+                        <span class="md:hidden">Bas.</span>
+                        <span class="hidden md:inline">Basura</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody id="schedule-table-body">
+          <tr>
+            <td colspan="8" class="p-6 md:p-8">
+              <div class="grid grid-cols-4 gap-3">
+                <div class="h-20 skeleton-bar"></div>
+                <div class="h-20 skeleton-bar"></div>
+                <div class="h-20 skeleton-bar"></div>
+                <div class="h-20 skeleton-bar"></div>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Modal para asignar o editar una tarea (Responsable bloqueado + horario por selección cada 30 min) -->
+<dialog
+  id="task-modal"
+  aria-labelledby="task-modal-title"
+  class="max-w-md"
+>
+  <form id="task-form" class="paper-card p-4 sm:p-6 bg-card shadow-[6px_6px_0px_#1E1B16]" novalidate>
+    <div class="flex items-start justify-between gap-3 mb-4 sm:mb-5">
+      <div class="min-w-0">
+        <h2 id="task-modal-title" class="font-display text-xl sm:text-2xl font-bold text-ink">
+          Asignar tarea
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
+          Selecciona el día y la hora exacta; el bloque se calcula solo.
+        </p>
+      </div>
+      <button
+        type="button"
+        data-close-dialog="task-modal"
+        aria-label="Cerrar ventana"
+        class="tactile-btn min-h-[44px] min-w-[44px] bg-paper text-ink inline-flex items-center justify-center shrink-0"
+      >
+        <Fragment set:html={UI_ICONS.close} />
+      </button>
+    </div>
+
+    <input type="hidden" id="task-id-input" value="" />
+    <input type="hidden" id="task-assignee-hidden" value="" />
+
+    <div class="space-y-4">
+      <!-- Ficha fija de solo lectura del responsable (sin <select>) -->
+      <div class="p-3 rounded-[var(--radius-control)] border-2 border-ink bg-paper flex items-center gap-3">
+        <span
+          id="task-assignee-avatar"
+          class="w-10 h-10 rounded-lg border-[1.5px] border-ink text-white font-bold text-sm flex items-center justify-center shrink-0"
+          style="background-color: #A83E28;"
+        >
+          ?
+        </span>
+        <div class="min-w-0 flex-1">
+          <p id="task-assignee-kicker" class="text-[11px] font-bold uppercase tracking-wider text-ink-muted tabular-mono flex items-center gap-1">
+            <span class="w-3.5 h-3.5 inline-flex items-center justify-center"><Fragment set:html={UI_ICONS.lock} /></span>
+            <span>Asignado a ti</span>
+          </p>
+          <p id="task-assignee-readonly-name" class="text-sm font-bold text-ink truncate">
+            Perfil activo
+          </p>
+          <p id="task-assignee-readonly-room" class="text-xs text-ink-muted truncate">
+            Departamento
+          </p>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend class="text-sm font-semibold text-ink mb-2">Tarea principal</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="taskType" value="bano" checked class="sr-only peer" />
+            <span class="min-h-[64px] p-2 sm:p-2.5 rounded-[var(--radius-control)] border-2 border-rule bg-paper flex items-center gap-2 peer-checked:border-terra peer-checked:bg-terra-tint peer-focus-visible:ring-2 peer-focus-visible:ring-terra transition-colors">
+              <span set:html={renderChoreIconBadgeHtml("bano", "w-8 h-8")} />
+              <span class="text-left leading-tight min-w-0">
+                <span class="block text-xs font-bold text-ink">Limpiar baño</span>
+                <span class="block text-[10px] sm:text-[11px] text-ink-muted mt-0.5">Cualquier día</span>
+              </span>
+            </span>
+          </label>
+
+          <label class="cursor-pointer">
+            <input type="radio" name="taskType" value="basura" class="sr-only peer" />
+            <span class="min-h-[64px] p-2 sm:p-2.5 rounded-[var(--radius-control)] border-2 border-rule bg-paper flex items-center gap-2 peer-checked:border-sage peer-checked:bg-sage-tint peer-focus-visible:ring-2 peer-focus-visible:ring-sage transition-colors">
+              <span set:html={renderChoreIconBadgeHtml("basura", "w-8 h-8")} />
+              <span class="text-left leading-tight min-w-0">
+                <span class="block text-xs font-bold text-ink">Sacar basura</span>
+                <span class="block text-[10px] sm:text-[11px] text-sage-dark font-semibold mt-0.5">Lun y Vie</span>
+              </span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div>
+        <label for="task-day-select" class="block text-sm font-semibold text-ink mb-1.5">
+          Día de la semana
+        </label>
+        <select
+          id="task-day-select"
+          name="day"
+          class="w-full min-h-[44px] px-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-medium text-ink"
+        >
+          {DAYS.map((d) => (
+            <option value={d.id}>
+              {d.label}{d.trashAllowed ? " (Basura permitida)" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div
+        id="task-rule-warning"
+        hidden
+        role="alert"
+        class="p-3 rounded-[var(--radius-control)] border-2 border-terra bg-terra-tint text-terra-dark text-xs font-semibold flex items-start gap-2"
+      >
+        <span class="shrink-0 mt-0.5"><Fragment set:html={UI_ICONS.ban} /></span>
+        <span>Regla estricta: Sacar la basura solo se permite los Lunes y Viernes. Cambia el día o selecciona "Limpiar baño".</span>
+      </div>
+
+      <div class="p-3.5 rounded-[var(--radius-control)] border-2 border-ink bg-paper space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="task-start-time-select" class="block text-xs font-bold text-ink mb-1">
+              Hora inicio
+            </label>
+            <select
+              id="task-start-time-select"
+              class="w-full min-h-[44px] px-2.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-bold tabular-mono text-ink"
+            >
+              {TIME_OPTIONS.slice(0, -1).map((t) => (
+                <option value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label for="task-end-time-select" class="block text-xs font-bold text-ink mb-1">
+              Hora fin
+            </label>
+            <select
+              id="task-end-time-select"
+              class="w-full min-h-[44px] px-2.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-bold tabular-mono text-ink"
+            >
+              {TIME_OPTIONS.slice(1).map((t) => (
+                <option value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-[11px] font-semibold text-ink-muted mb-1.5">
+            Duración rápida
+          </span>
+          <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Atajos de duración">
+            {DURATION_PRESETS.map((preset) => (
+              <button
+                type="button"
+                data-duration-minutes={preset.minutes}
+                class="min-h-[38px] px-1.5 rounded-[var(--radius-control)] border border-ink bg-card hover:bg-ochre-tint text-[11px] font-bold tabular-mono text-ink transition-colors"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-rule flex items-center justify-between gap-2 text-xs">
+          <span class="font-medium text-ink-muted">Se ubicará en el bloque:</span>
+          <span
+            id="task-auto-block-preview"
+            class="font-bold tabular-mono px-2 py-0.5 rounded border border-ink bg-ochre-tint text-ink shrink-0"
+          >
+            Mañana
+          </span>
+        </div>
+      </div>
+
+      <div>
+        <label for="task-note-input" class="block text-sm font-semibold text-ink mb-1.5">
+          Nota opcional
+        </label>
+        <input
+          type="text"
+          id="task-note-input"
+          name="note"
+          maxlength="90"
+          placeholder="Ej. Cambiar la bolsa del tacho chico"
+          class="w-full min-h-[44px] px-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink placeholder:text-ink-soft"
+        />
+      </div>
+
+      <label class="flex items-center gap-2.5 text-sm font-medium text-ink min-h-[44px]">
+        <input
+          type="checkbox"
+          id="task-completed-checkbox"
+          class="w-5 h-5 accent-sage rounded border-2 border-ink"
+        />
+        <span>Marcar como completada</span>
+      </label>
+    </div>
+
+    <div class="mt-5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-4 border-t border-rule">
+      <button
+        type="button"
+        id="task-delete-btn"
+        hidden
+        class="tactile-btn min-h-[44px] px-3.5 py-2 bg-terra-tint text-terra-dark border-terra font-semibold text-sm inline-flex items-center justify-center gap-1.5"
+      >
+        <Fragment set:html={UI_ICONS.trash} />
+        Eliminar
+      </button>
+
+      <div class="flex flex-col-reverse sm:flex-row gap-2.5 sm:ml-auto w-full sm:w-auto">
+        <button
+          type="button"
+          data-close-dialog="task-modal"
+          class="tactile-btn min-h-[44px] px-4 py-2 bg-paper text-ink font-semibold text-sm hover:bg-paper-sunk"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          id="task-submit-btn"
+          class="tactile-btn min-h-[44px] px-5 py-2 bg-ink text-card font-bold text-sm hover:bg-terra-dark"
+        >
+          Guardar tarea
+        </button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modal para agregar o editar un intervalo horario -->
+<dialog
+  id="slot-modal"
+  aria-labelledby="slot-modal-title"
+  class="max-w-md"
+>
+  <form id="slot-form" class="paper-card p-4 sm:p-6 bg-card shadow-[6px_6px_0px_#1E1B16]" novalidate>
+    <div class="flex items-start justify-between gap-3 mb-4 sm:mb-5">
+      <div class="min-w-0">
+        <h2 id="slot-modal-title" class="font-display text-xl sm:text-2xl font-bold text-ink">
+          Nuevo intervalo
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
+          Personaliza los bloques de la columna izquierda.
+        </p>
+      </div>
+      <button
+        type="button"
+        data-close-dialog="slot-modal"
+        aria-label="Cerrar ventana"
+        class="tactile-btn min-h-[44px] min-w-[44px] bg-paper text-ink inline-flex items-center justify-center shrink-0"
+      >
+        <Fragment set:html={UI_ICONS.close} />
+      </button>
+    </div>
+
+    <input type="hidden" id="slot-id-input" value="" />
+
+    <div class="space-y-4">
+      <div>
+        <label for="slot-label-input" class="block text-sm font-semibold text-ink mb-1.5">
+          Nombre del bloque <span class="text-terra-dark">*</span>
+        </label>
+        <input
+          type="text"
+          id="slot-label-input"
+          name="label"
+          maxlength="24"
+          required
+          placeholder="Ej. Madrugada"
+          class="w-full min-h-[44px] px-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink"
+        />
+        <p id="slot-label-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+      </div>
+
+      <div>
+        <label for="slot-range-input" class="block text-sm font-semibold text-ink mb-1.5">
+          Rango horario <span class="text-terra-dark">*</span>
+        </label>
+        <input
+          type="text"
+          id="slot-range-input"
+          name="range"
+          maxlength="24"
+          required
+          placeholder="Ej. 06:00–07:30"
+          class="w-full min-h-[44px] px-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink tabular-mono"
+        />
+        <p id="slot-range-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+      </div>
+    </div>
+
+    <div class="mt-5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-4 border-t border-rule">
+      <button
+        type="button"
+        id="slot-delete-btn"
+        hidden
+        class="tactile-btn min-h-[44px] px-3.5 py-2 bg-terra-tint text-terra-dark border-terra font-semibold text-sm inline-flex items-center justify-center gap-1.5"
+      >
+        <Fragment set:html={UI_ICONS.trash} />
+        Eliminar
+      </button>
+
+      <div class="flex flex-col-reverse sm:flex-row gap-2.5 sm:ml-auto w-full sm:w-auto">
+        <button
+          type="button"
+          data-close-dialog="slot-modal"
+          class="tactile-btn min-h-[44px] px-4 py-2 bg-paper text-ink font-semibold text-sm hover:bg-paper-sunk"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="tactile-btn min-h-[44px] px-5 py-2 bg-ink text-card font-bold text-sm hover:bg-terra-dark"
+        >
+          Guardar intervalo
+        </button>
+      </div>
+    </div>
+  </form>
+</dialog>

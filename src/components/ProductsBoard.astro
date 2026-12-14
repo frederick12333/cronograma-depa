@@ -1,0 +1,737 @@
+---
+import { PRODUCT_CATEGORIES, renderIconBadgeHtml } from "../lib/iconCatalog.js";
+import { UI_ICONS } from "../lib/icons.js";
+---
+
+<section
+  id="panel-productos"
+  role="tabpanel"
+  aria-labelledby="tab-productos"
+  hidden
+  class="animate-view space-y-5 sm:space-y-6"
+>
+  <!-- Encabezado editorial del módulo -->
+  <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 sm:pb-5 border-b border-rule">
+    <div class="flex items-start gap-3 sm:gap-4 min-w-0">
+      <span class="hidden sm:inline-flex mt-1" set:html={renderIconBadgeHtml("sponge", "utensilios", "w-14 h-14")} />
+      <div class="min-w-0">
+        <p class="text-[11px] sm:text-xs uppercase tracking-[0.12em] font-semibold text-ink-muted tabular-mono mb-1.5">
+          Inventario del baño y cuotas en Soles (S/)
+        </p>
+        <h1 class="font-display text-2xl sm:text-4xl font-bold tracking-tight text-ink leading-tight">
+          Productos y Yape
+        </h1>
+        <p class="mt-1.5 sm:mt-2 text-sm sm:text-base text-ink-muted max-w-2xl">
+          Actualiza cómo está cada artículo en <strong class="text-ink">Estado del baño</strong>. Lo que baje a <strong class="text-terra-dark">20% o menos</strong> o esté <strong class="text-terra-dark">Muy gastado</strong> pasa automáticamente a <strong class="text-yape">Por reponer y Yape</strong>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resumen vivo del baño y cuotas (clickable para saltar a la sub-sección) -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4" id="products-stats-strip">
+    <button
+      type="button"
+      data-jump-prod-subtab="yape"
+      class="paper-panel p-3 sm:p-4 bg-terra-tint border-terra text-left hover:shadow-[2px_2px_0px_#1E1B16] transition-shadow"
+    >
+      <p class="text-[11px] sm:text-xs font-semibold text-terra-dark">Faltan comprar</p>
+      <p id="stat-low-items" class="mt-1 font-display text-xl sm:text-2xl font-bold text-terra-dark tabular-mono">0</p>
+    </button>
+
+    <button
+      type="button"
+      data-jump-prod-subtab="yape"
+      class="paper-panel p-3 sm:p-4 bg-yape-tint border-yape text-left hover:shadow-[2px_2px_0px_#1E1B16] transition-shadow"
+    >
+      <p class="text-[11px] sm:text-xs font-semibold text-yape">Por recaudar (Yape)</p>
+      <p id="stat-pending-amount" class="mt-1 font-display text-xl sm:text-2xl font-bold text-yape-dark tabular-mono">S/ 0.00</p>
+    </button>
+
+    <div class="paper-panel p-3 sm:p-4 bg-sage-tint border-sage">
+      <p class="text-[11px] sm:text-xs font-semibold text-sage-dark">Cuotas al día</p>
+      <p id="stat-paid-products" class="mt-1 font-display text-xl sm:text-2xl font-bold text-sage-dark tabular-mono">0 / 0</p>
+    </div>
+
+    <div class="paper-panel p-3 sm:p-4 bg-card">
+      <p class="text-[11px] sm:text-xs font-semibold text-ink-muted">Gasto registrado</p>
+      <p id="stat-total-spent" class="mt-1 font-display text-xl sm:text-2xl font-bold text-ink tabular-mono">S/ 0.00</p>
+    </div>
+  </div>
+
+  <!-- Navegación entre las 2 sub-secciones con botones táctiles claros (borde oscuro y sombra dura) -->
+  <div
+    role="tablist"
+    aria-label="Sub-secciones de Productos y Yape"
+    class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3"
+  >
+    <button
+      type="button"
+      role="tab"
+      id="subtab-estado"
+      aria-selected="true"
+      aria-controls="subpanel-estado"
+      data-prod-subtab="estado"
+      class="prod-subtab tactile-btn min-h-[48px] px-3.5 sm:px-5 py-2.5 border-2 border-ink bg-ink text-card shadow-[3px_3px_0px_#1E1B16] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2"
+    >
+      <span class="truncate">Estado del baño</span>
+      <span id="subbadge-estado" class="tabular-mono text-[10px] sm:text-xs px-1.5 py-0.5 rounded bg-card text-ink border border-ink/25 shrink-0">0</span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      id="subtab-yape"
+      aria-selected="false"
+      aria-controls="subpanel-yape"
+      data-prod-subtab="yape"
+      class="prod-subtab tactile-btn min-h-[48px] px-3.5 sm:px-5 py-2.5 border-2 border-ink bg-card text-ink shadow-[3px_3px_0px_#1E1B16] hover:bg-paper-sunk text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2"
+    >
+      <span class="truncate">Por reponer<span class="hidden sm:inline"> y Yape</span></span>
+      <span id="subbadge-yape" class="tabular-mono text-[10px] sm:text-xs px-1.5 py-0.5 rounded bg-terra-tint text-terra-dark border border-terra/50 shrink-0">0</span>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SUB-SECCIÓN 1: ESTADO DEL BAÑO (Inventario actual)                    -->
+  <!-- ===================================================================== -->
+  <div id="subpanel-estado" role="tabpanel" aria-labelledby="subtab-estado" class="space-y-4 sm:space-y-5">
+    <div class="paper-panel p-3.5 sm:p-4 bg-card flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="Filtrar por categoría">
+        <button
+          type="button"
+          data-inv-cat-filter="todas"
+          aria-pressed="true"
+          class="inv-cat-btn tactile-btn min-h-[40px] px-3 py-1 bg-ink text-card text-xs font-bold"
+        >
+          Todas
+        </button>
+        {PRODUCT_CATEGORIES.map((cat) => (
+          <button
+            type="button"
+            data-inv-cat-filter={cat.id}
+            aria-pressed="false"
+            class="inv-cat-btn tactile-btn min-h-[40px] px-3 py-1 bg-card text-ink text-xs font-bold"
+          >
+            {cat.label}
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        id="open-product-modal-btn"
+        class="tactile-btn min-h-[44px] px-4 py-2 bg-ink text-card text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 hover:bg-terra-dark shrink-0 w-full md:w-auto"
+      >
+        <Fragment set:html={UI_ICONS.plus} />
+        Agregar artículo
+      </button>
+    </div>
+
+    <div id="inventory-products-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+      <div class="paper-panel p-6 h-56 skeleton-bar"></div>
+      <div class="paper-panel p-6 h-56 skeleton-bar"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SUB-SECCIÓN 2: POR REPONER Y YAPE (Reflejo automático + Cuotas)       -->
+  <!-- ===================================================================== -->
+  <div id="subpanel-yape" role="tabpanel" aria-labelledby="subtab-yape" hidden class="space-y-6">
+    <!-- Bandeja destacada: Falta comprar / Reponer -->
+    <div class="paper-card p-4 sm:p-5 bg-terra-tint/45 border-terra space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-terra-dark tabular-mono">
+            Reflejo automático desde Estado del baño
+          </p>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-ink leading-tight mt-0.5">
+            Falta comprar / Reponer
+          </h2>
+          <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
+            Aquí aparecen solos los líquidos en <strong>20% o menos</strong> y los artículos marcados como <strong>Muy gastado</strong>.
+          </p>
+        </div>
+
+        <span
+          id="restock-count-pill"
+          class="tabular-mono text-xs font-bold px-3 py-1.5 rounded-[var(--radius-control)] border-2 border-terra bg-card text-terra-dark self-start sm:self-center shrink-0"
+        >
+          0 pendientes
+        </span>
+      </div>
+
+      <div id="restock-tray-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Renderizado automático de ítems por reponer -->
+      </div>
+    </div>
+
+    <!-- Barra de acciones para Cuotas Yape -->
+    <div class="paper-panel p-3.5 sm:p-4 bg-card flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+      <div class="space-y-2.5 flex-1 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <h2 class="font-display text-xl font-bold text-ink">Cuotas Yape</h2>
+          <button
+            type="button"
+            id="open-other-purchase-btn"
+            class="tactile-btn min-h-[44px] px-4 py-2 bg-ink text-card text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 hover:bg-yape"
+          >
+            <Fragment set:html={UI_ICONS.plus} />
+            Registrar otra compra
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar cuotas Yape">
+          <button
+            type="button"
+            data-yape-filter="todas"
+            aria-pressed="true"
+            class="yape-filter-btn tactile-btn min-h-[40px] px-3 py-1 bg-ink text-card text-xs font-bold"
+          >
+            Todas
+          </button>
+          <button
+            type="button"
+            data-yape-filter="pendientes"
+            aria-pressed="false"
+            class="yape-filter-btn tactile-btn min-h-[40px] px-3 py-1 bg-card text-yape border-yape text-xs font-bold"
+          >
+            Con pago pendiente
+          </button>
+          <button
+            type="button"
+            data-yape-filter="completas"
+            aria-pressed="false"
+            class="yape-filter-btn tactile-btn min-h-[40px] px-3 py-1 bg-card text-sage-dark border-sage text-xs font-bold"
+          >
+            Completas
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-3 xl:pt-0 xl:pl-4 border-t xl:border-t-0 xl:border-l border-rule min-w-0 shrink-0">
+        <span class="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted tabular-mono mb-2">
+          <span class="w-3.5 h-3.5 inline-flex items-center justify-center"><Fragment set:html={UI_ICONS.lock} /></span>
+          Arrastra tu ficha a "Ya yapeé"
+        </span>
+        <div id="products-profile-chips" class="flex flex-wrap items-center gap-2">
+          <!-- Render solo de tu perfil activo -->
+        </div>
+      </div>
+    </div>
+
+    <div id="yape-purchases-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+      <!-- Tarjetas de Cuotas Yape -->
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- MODAL 1: Agregar / Editar artículo en "Estado del baño"               -->
+<!-- ===================================================================== -->
+<dialog
+  id="product-modal"
+  aria-labelledby="product-modal-title"
+  class="max-w-lg"
+>
+  <form id="product-form" class="paper-card p-4 sm:p-6 bg-card shadow-[6px_6px_0px_#1E1B16]" novalidate autocomplete="off">
+    <div class="flex items-start justify-between gap-3 mb-4 sm:mb-5">
+      <div class="min-w-0">
+        <h2 id="product-modal-title" class="font-display text-xl sm:text-2xl font-bold text-ink">
+          Agregar artículo
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
+          Inicia automáticamente en <strong>Nuevo</strong> o al <strong>100%</strong> en Estado del baño.
+        </p>
+      </div>
+      <button
+        type="button"
+        data-close-dialog="product-modal"
+        aria-label="Cerrar ventana"
+        class="tactile-btn min-h-[44px] min-w-[44px] bg-paper text-ink inline-flex items-center justify-center shrink-0"
+      >
+        <Fragment set:html={UI_ICONS.close} />
+      </button>
+    </div>
+
+    <input type="hidden" id="product-id-input" value="" />
+    <input type="hidden" id="product-icon-input" value="bleach" />
+    <input type="hidden" id="product-category-input" value="quimicos" />
+
+    <div class="space-y-4">
+      <!-- Categoría -->
+      <fieldset>
+        <legend class="text-sm font-semibold text-ink mb-2">Categoría</legend>
+        <div class="flex flex-wrap gap-1.5" id="product-category-chips">
+          {PRODUCT_CATEGORIES.map((cat, idx) => (
+            <button
+              type="button"
+              data-select-category={cat.id}
+              aria-pressed={idx === 0 ? "true" : "false"}
+              class="min-h-[38px] px-2.5 py-1 rounded-[var(--radius-control)] border-[1.5px] text-xs font-bold transition-all"
+              style={
+                idx === 0
+                  ? `background-color: ${cat.bg}; color: ${cat.fg}; border-color: #1E1B16; box-shadow: 1.5px 1.5px 0px #1E1B16;`
+                  : `background-color: #FFFDF9; color: #5A5347; border-color: #D6CEBE;`
+              }
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <!-- Nombre con autocompletado -->
+      <div class="relative">
+        <label for="product-name-input" class="block text-sm font-semibold text-ink mb-1.5">
+          Nombre del artículo <span class="text-terra-dark">*</span>
+        </label>
+        <div class="relative">
+          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted">
+            <Fragment set:html={UI_ICONS.search} />
+          </span>
+          <input
+            type="text"
+            id="product-name-input"
+            name="name"
+            maxlength="48"
+            required
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="product-suggestions-list"
+            placeholder="Ej. lejía, quitasarro, cortina, foco, estante..."
+            class="w-full min-h-[44px] pl-9 pr-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink placeholder:text-ink-soft"
+          />
+        </div>
+        <div
+          id="product-suggestions-list"
+          role="listbox"
+          aria-label="Recomendaciones de artículos"
+          hidden
+          class="mt-1.5 max-h-56 overflow-y-auto rounded-[var(--radius-control)] border-2 border-ink bg-card shadow-[3px_3px_0px_#1E1B16] divide-y divide-rule z-20"
+        >
+        </div>
+        <p id="product-name-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+      </div>
+
+      <!-- Selector visual de íconos -->
+      <fieldset class="p-3 rounded-[var(--radius-control)] border border-rule bg-paper">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <legend class="text-xs font-bold uppercase tracking-wider text-ink tabular-mono">
+            Ícono del artículo
+          </legend>
+          <button
+            type="button"
+            id="product-toggle-all-icons-btn"
+            class="text-[11px] font-bold text-terra-dark underline underline-offset-2 hover:text-ink"
+          >
+            Ver todos los íconos
+          </button>
+        </div>
+        <p id="product-icon-filter-hint" class="text-[11px] text-ink-muted mb-2">
+          Filtrado automático por categoría y nombre.
+        </p>
+        <div
+          id="product-icon-picker-grid"
+          class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-48 overflow-y-auto pr-0.5"
+          role="radiogroup"
+          aria-label="Elegir ícono"
+        >
+        </div>
+      </fieldset>
+
+      <!-- Modo de seguimiento (sin jerga técnica) -->
+      <fieldset>
+        <legend class="text-sm font-semibold text-ink mb-2">¿Cómo se mide su estado?</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <label>
+            <input type="radio" name="productKind" value="consumible" checked class="sr-only peer" />
+            <span class="min-h-[48px] px-2.5 py-2 rounded-[var(--radius-control)] border-2 border-rule bg-paper flex flex-col items-center justify-center leading-tight text-ink peer-checked:border-ink peer-checked:bg-sage-tint peer-checked:text-sage-dark peer-focus-visible:ring-2 peer-focus-visible:ring-terra">
+              <span class="text-xs sm:text-sm font-bold">Nivel (%)</span>
+              <span class="text-[10px] opacity-80 mt-0.5">100% a 0%</span>
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="productKind" value="implemento" class="sr-only peer" />
+            <span class="min-h-[48px] px-2.5 py-2 rounded-[var(--radius-control)] border-2 border-rule bg-paper flex flex-col items-center justify-center leading-tight text-ink peer-checked:border-ink peer-checked:bg-ochre-tint peer-checked:text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-terra">
+              <span class="text-xs sm:text-sm font-bold">Desgaste</span>
+              <span class="text-[10px] opacity-80 mt-0.5">Nuevo a Muy gastado</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div>
+        <label for="product-notes-input" class="block text-sm font-semibold text-ink mb-1.5">
+          Nota opcional
+        </label>
+        <input
+          type="text"
+          id="product-notes-input"
+          maxlength="100"
+          placeholder="Ej. Guardado debajo del lavatorio"
+          class="w-full min-h-[44px] px-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink"
+        />
+      </div>
+    </div>
+
+    <div class="mt-5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-4 border-t border-rule">
+      <button
+        type="button"
+        id="product-delete-btn"
+        hidden
+        class="tactile-btn min-h-[44px] px-3.5 py-2 bg-terra-tint text-terra-dark border-terra font-semibold text-sm inline-flex items-center justify-center gap-1.5"
+      >
+        <Fragment set:html={UI_ICONS.trash} />
+        Eliminar
+      </button>
+
+      <div class="flex flex-col-reverse sm:flex-row gap-2.5 sm:ml-auto w-full sm:w-auto">
+        <button
+          type="button"
+          data-close-dialog="product-modal"
+          class="tactile-btn min-h-[44px] px-4 py-2 bg-paper text-ink font-semibold text-sm hover:bg-paper-sunk"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          id="product-submit-btn"
+          class="tactile-btn min-h-[44px] px-5 py-2 bg-ink text-card font-bold text-sm hover:bg-terra-dark"
+        >
+          Guardar artículo
+        </button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===================================================================== -->
+<!-- MODAL 2: Acción rápida "Ya lo compré (dividir cuota)"                 -->
+<!-- ===================================================================== -->
+<dialog
+  id="buy-restock-modal"
+  aria-labelledby="buy-restock-title"
+  class="max-w-md"
+>
+  <form id="buy-restock-form" class="paper-card p-4 sm:p-6 bg-card shadow-[6px_6px_0px_#1E1B16]" novalidate>
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div class="min-w-0">
+        <h2 id="buy-restock-title" class="font-display text-xl sm:text-2xl font-bold text-ink">
+          Ya lo compré
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
+          Crea la cuota Yape y reinicia este artículo a <strong>Nuevo / 100%</strong>.
+        </p>
+      </div>
+      <button
+        type="button"
+        data-close-dialog="buy-restock-modal"
+        aria-label="Cerrar ventana"
+        class="tactile-btn min-h-[44px] min-w-[44px] bg-paper text-ink inline-flex items-center justify-center shrink-0"
+      >
+        <Fragment set:html={UI_ICONS.close} />
+      </button>
+    </div>
+
+    <input type="hidden" id="buy-restock-product-id" value="" />
+
+    <!-- Vista previa del artículo + comprador bloqueado -->
+    <div id="buy-restock-preview" class="mb-4 p-3 rounded-[var(--radius-control)] border-2 border-ink bg-paper flex items-center gap-3">
+      <!-- Render dinámico -->
+    </div>
+
+    <div class="mb-4 p-3 rounded-[var(--radius-control)] border border-rule bg-paper-sunk flex items-center gap-2.5">
+      <span id="buy-restock-buyer-avatar" class="w-8 h-8 rounded-md border-[1.5px] border-ink text-white text-xs font-bold flex items-center justify-center shrink-0" style="background-color:#A83E28;">?</span>
+      <div class="min-w-0">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-ink-muted tabular-mono flex items-center gap-1">
+          <span class="w-3 h-3 inline-flex items-center justify-center"><Fragment set:html={UI_ICONS.lock} /></span>
+          Comprado por ti
+        </p>
+        <p id="buy-restock-buyer-name" class="text-sm font-bold text-ink truncate">Perfil activo</p>
+      </div>
+    </div>
+
+    <div class="space-y-3.5">
+      <div>
+        <label for="buy-restock-price" class="block text-sm font-semibold text-ink mb-1.5">
+          Precio total (S/) <span class="text-terra-dark">*</span>
+        </label>
+        <div class="relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 tabular-mono text-sm font-bold text-ink-muted">S/</span>
+          <input
+            type="number"
+            id="buy-restock-price"
+            step="0.10"
+            min="0.10"
+            required
+            placeholder="0.00"
+            class="w-full min-h-[46px] pl-9 pr-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-base font-bold tabular-mono text-ink"
+          />
+        </div>
+        <p id="buy-restock-price-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 items-end">
+        <div>
+          <label for="buy-restock-split" class="block text-xs font-bold text-ink mb-1">
+            Dividir entre cuántas personas
+          </label>
+          <input
+            type="number"
+            id="buy-restock-split"
+            min="1"
+            max="20"
+            step="1"
+            value="5"
+            class="w-full min-h-[46px] px-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-base font-bold tabular-mono text-ink"
+          />
+        </div>
+
+        <div class="min-h-[46px] px-3 py-2 rounded-[var(--radius-control)] bg-yape-tint border-2 border-yape flex items-center justify-between gap-1">
+          <span class="text-xs font-bold text-yape">Cuota:</span>
+          <span id="buy-restock-share-preview" class="tabular-mono text-base font-bold text-yape-dark">S/ 0.00</span>
+        </div>
+      </div>
+
+      <label class="flex items-center gap-2.5 text-xs font-medium text-ink min-h-[40px]">
+        <input type="checkbox" id="buy-restock-buyer-paid" checked class="w-4 h-4 accent-yape shrink-0" />
+        <span>Ya cubrí mi parte (marcar mi Yape automáticamente)</span>
+      </label>
+    </div>
+
+    <div class="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-rule">
+      <button
+        type="button"
+        data-close-dialog="buy-restock-modal"
+        class="tactile-btn min-h-[44px] px-4 py-2 bg-paper text-ink font-semibold text-sm hover:bg-paper-sunk"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        id="buy-restock-submit"
+        class="tactile-btn min-h-[44px] px-5 py-2 bg-yape text-white font-bold text-sm hover:bg-yape-dark"
+      >
+        Crear cuota y reponer
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===================================================================== -->
+<!-- MODAL 3: "Registrar otra compra" (artículo nuevo + cuota Yape)        -->
+<!-- ===================================================================== -->
+<dialog
+  id="other-purchase-modal"
+  aria-labelledby="other-purchase-title"
+  class="max-w-lg"
+>
+  <form id="other-purchase-form" class="paper-card p-4 sm:p-6 bg-card shadow-[6px_6px_0px_#1E1B16]" novalidate autocomplete="off">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div class="min-w-0">
+        <h2 id="other-purchase-title" class="font-display text-xl sm:text-2xl font-bold text-ink">
+          Registrar otra compra
+        </h2>
+        <p class="text-xs sm:text-sm text-ink-muted mt-0.5">
+          Agrega el artículo al baño (<strong>Nuevo / 100%</strong>) y crea su cuota Yape.
+        </p>
+      </div>
+      <button
+        type="button"
+        data-close-dialog="other-purchase-modal"
+        aria-label="Cerrar ventana"
+        class="tactile-btn min-h-[44px] min-w-[44px] bg-paper text-ink inline-flex items-center justify-center shrink-0"
+      >
+        <Fragment set:html={UI_ICONS.close} />
+      </button>
+    </div>
+
+    <input type="hidden" id="other-icon-input" value="bleach" />
+    <input type="hidden" id="other-category-input" value="quimicos" />
+
+    <div class="space-y-4">
+      <div class="p-3 rounded-[var(--radius-control)] border border-rule bg-paper-sunk flex items-center gap-2.5">
+        <span id="other-buyer-avatar" class="w-8 h-8 rounded-md border-[1.5px] border-ink text-white text-xs font-bold flex items-center justify-center shrink-0" style="background-color:#A83E28;">?</span>
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-ink-muted tabular-mono flex items-center gap-1">
+            <span class="w-3 h-3 inline-flex items-center justify-center"><Fragment set:html={UI_ICONS.lock} /></span>
+            Comprado por ti
+          </p>
+          <p id="other-buyer-name" class="text-sm font-bold text-ink truncate">Perfil activo</p>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend class="text-sm font-semibold text-ink mb-2">Categoría</legend>
+        <div class="flex flex-wrap gap-1.5" id="other-category-chips">
+          {PRODUCT_CATEGORIES.map((cat, idx) => (
+            <button
+              type="button"
+              data-other-select-category={cat.id}
+              aria-pressed={idx === 0 ? "true" : "false"}
+              class="min-h-[38px] px-2.5 py-1 rounded-[var(--radius-control)] border-[1.5px] text-xs font-bold transition-all"
+              style={
+                idx === 0
+                  ? `background-color: ${cat.bg}; color: ${cat.fg}; border-color: #1E1B16; box-shadow: 1.5px 1.5px 0px #1E1B16;`
+                  : `background-color: #FFFDF9; color: #5A5347; border-color: #D6CEBE;`
+              }
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="relative">
+        <label for="other-name-input" class="block text-sm font-semibold text-ink mb-1.5">
+          ¿Qué compraste? <span class="text-terra-dark">*</span>
+        </label>
+        <div class="relative">
+          <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted">
+            <Fragment set:html={UI_ICONS.search} />
+          </span>
+          <input
+            type="text"
+            id="other-name-input"
+            maxlength="48"
+            required
+            placeholder="Ej. lejía, foco, cortina, estante..."
+            class="w-full min-h-[44px] pl-9 pr-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink placeholder:text-ink-soft"
+          />
+        </div>
+        <div
+          id="other-suggestions-list"
+          role="listbox"
+          hidden
+          class="mt-1.5 max-h-52 overflow-y-auto rounded-[var(--radius-control)] border-2 border-ink bg-card shadow-[3px_3px_0px_#1E1B16] divide-y divide-rule z-20"
+        >
+        </div>
+        <p id="other-name-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+      </div>
+
+      <fieldset class="p-3 rounded-[var(--radius-control)] border border-rule bg-paper">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <legend class="text-xs font-bold uppercase tracking-wider text-ink tabular-mono">
+            Ícono
+          </legend>
+          <button
+            type="button"
+            id="other-toggle-all-icons-btn"
+            class="text-[11px] font-bold text-terra-dark underline underline-offset-2 hover:text-ink"
+          >
+            Ver todos los íconos
+          </button>
+        </div>
+        <div
+          id="other-icon-picker-grid"
+          class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-40 overflow-y-auto pr-0.5"
+          role="radiogroup"
+          aria-label="Elegir ícono"
+        >
+        </div>
+      </fieldset>
+
+      <div class="p-3.5 rounded-[var(--radius-control)] border-2 border-ink bg-paper space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="other-price-input" class="block text-xs font-bold text-ink mb-1">
+              Precio total (S/) <span class="text-terra-dark">*</span>
+            </label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 tabular-mono text-sm font-bold text-ink-muted">S/</span>
+              <input
+                type="number"
+                id="other-price-input"
+                step="0.10"
+                min="0.10"
+                placeholder="0.00"
+                class="w-full min-h-[44px] pl-9 pr-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-bold tabular-mono text-ink"
+              />
+            </div>
+            <p id="other-price-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+          </div>
+
+          <div>
+            <label for="other-split-input" class="block text-xs font-bold text-ink mb-1">
+              Entre cuántas personas
+            </label>
+            <input
+              type="number"
+              id="other-split-input"
+              min="1"
+              max="20"
+              step="1"
+              value="5"
+              class="w-full min-h-[44px] px-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-bold tabular-mono text-ink"
+            />
+          </div>
+        </div>
+
+        <div class="min-h-[42px] px-3 py-1.5 rounded-[var(--radius-control)] bg-yape-tint border border-yape flex items-center justify-between">
+          <span class="text-xs font-bold text-yape">Cuota c/u:</span>
+          <span id="other-share-preview" class="tabular-mono text-base font-bold text-yape-dark">S/ 0.00</span>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs font-medium text-ink">
+          <input type="checkbox" id="other-buyer-paid" checked class="w-4 h-4 accent-yape shrink-0" />
+          <span>Ya cubrí mi parte (marcar mi Yape automáticamente)</span>
+        </label>
+      </div>
+
+      <fieldset>
+        <legend class="text-xs font-semibold text-ink mb-1.5">¿Cómo se mide en Estado del baño?</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <label>
+            <input type="radio" name="otherKind" value="consumible" checked class="sr-only peer" />
+            <span class="min-h-[40px] px-2 py-1 rounded-[var(--radius-control)] border-2 border-rule bg-paper flex items-center justify-center text-xs font-bold peer-checked:border-ink peer-checked:bg-sage-tint peer-checked:text-sage-dark">
+              Nivel (100% a 0%)
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="otherKind" value="implemento" class="sr-only peer" />
+            <span class="min-h-[40px] px-2 py-1 rounded-[var(--radius-control)] border-2 border-rule bg-paper flex items-center justify-center text-xs font-bold peer-checked:border-ink peer-checked:bg-ochre-tint peer-checked:text-ink">
+              Desgaste (Nuevo / Bien...)
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <label class="flex items-center gap-2 text-xs font-medium text-ink">
+        <input type="checkbox" id="other-add-to-inventory" checked class="w-4 h-4 accent-sage shrink-0" />
+        <span>Agregar también a "Estado del baño" (en Nuevo / 100%)</span>
+      </label>
+
+      <div>
+        <label for="other-notes-input" class="block text-sm font-semibold text-ink mb-1.5">
+          Nota opcional
+        </label>
+        <input
+          type="text"
+          id="other-notes-input"
+          maxlength="100"
+          placeholder="Ej. Comprado en bodega de la esquina"
+          class="w-full min-h-[44px] px-3.5 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm text-ink"
+        />
+      </div>
+    </div>
+
+    <div class="mt-5 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-4 border-t border-rule">
+      <button
+        type="button"
+        data-close-dialog="other-purchase-modal"
+        class="tactile-btn min-h-[44px] px-4 py-2 bg-paper text-ink font-semibold text-sm hover:bg-paper-sunk"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        id="other-purchase-submit"
+        class="tactile-btn min-h-[44px] px-5 py-2 bg-ink text-card font-bold text-sm hover:bg-yape"
+      >
+        Guardar compra y cuota
+      </button>
+    </div>
+  </form>
+</dialog>
