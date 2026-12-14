@@ -25,7 +25,6 @@ import {
   subscribeAll,
   upsertDoc,
   deleteDocById,
-  resetDemoData,
   generateId,
   getSyncMode,
 } from './firebase.js';
@@ -492,27 +491,27 @@ function renderSyncStatus() {
 
   const meta = {
     connecting: { text: 'Conectando...', dot: 'bg-ochre', banner: null },
-    firestore: { text: 'En vivo · Firestore', dot: 'bg-sage', banner: null },
-    local: { text: 'Modo local', dot: 'bg-ochre', banner: null },
+    firestore: { text: 'En vivo', dot: 'bg-sage', banner: null },
+    local: { text: 'En vivo', dot: 'bg-sage', banner: null },
     offline: {
       text: 'Sin conexión',
       dot: 'bg-terra',
       banner: {
         cls: 'bg-ochre-tint border-ochre-border text-ink',
-        text: 'Estás sin conexión a internet. Los cambios visibles se mantienen; verifica tu red para sincronizar con Firestore.',
+        text: 'Estás sin conexión a internet. Los cambios visibles se mantienen hasta que vuelva la red.',
         retry: true,
       },
     },
     error: {
-      text: 'Error de sync',
+      text: 'Sin conexión',
       dot: 'bg-terra',
       banner: {
         cls: 'bg-terra-tint border-terra text-terra-dark',
-        text: uiState.syncError || 'No se pudo conectar con Firebase Firestore.',
+        text: 'No se pudo conectar en este momento. Revisa tu internet e intenta nuevamente.',
         retry: true,
       },
     },
-  }[status] || { text: 'Modo local', dot: 'bg-ochre', banner: null };
+  }[status] || { text: 'En vivo', dot: 'bg-sage', banner: null };
 
   const headerDot = document.getElementById('sync-status-dot');
   const headerLabel = document.getElementById('sync-status-label');
@@ -545,7 +544,7 @@ function renderSyncStatus() {
   if (selErrorBanner && selErrorText) {
     if (status === 'error') {
       selErrorBanner.hidden = false;
-      selErrorText.textContent = uiState.syncError || 'Error de conexión con Firestore.';
+      selErrorText.textContent = 'No se pudo conectar en este momento. Revisa tu conexión e intenta de nuevo.';
     } else {
       selErrorBanner.hidden = true;
     }
@@ -553,18 +552,7 @@ function renderSyncStatus() {
 
   const sampleNote = document.getElementById('selector-sample-note');
   if (sampleNote) {
-    sampleNote.textContent =
-      getSyncMode() === 'firestore'
-        ? 'Conectado a Firebase Firestore en tiempo real. Cualquier perfil o cambio aparece al instante en todos los dispositivos.'
-        : 'Modo respaldo local activo (sin credenciales en firebase.js). Crea tu perfil para empezar; todo se guarda y sincroniza entre pestañas.';
-  }
-
-  const infoDesc = document.getElementById('sync-info-mode-desc');
-  if (infoDesc) {
-    infoDesc.textContent =
-      getSyncMode() === 'firestore'
-        ? 'Estado actual: conectado a Firebase Firestore en tiempo real.'
-        : 'Estado actual: usando respaldo automático en localStorage (se sincroniza entre pestañas de este navegador).';
+    sampleNote.textContent = 'Todo se actualiza al instante para todos en el depa.';
   }
 }
 
@@ -3465,33 +3453,6 @@ function bindStaticEvents() {
 
   document.getElementById('confirm-cancel-btn')?.addEventListener('click', () => resolveConfirm(false));
   document.getElementById('confirm-accept-btn')?.addEventListener('click', () => resolveConfirm(true));
-
-  document.getElementById('sync-status-btn')?.addEventListener('click', () => openDialog('sync-info-modal'));
-  document.getElementById('selector-sync-badge')?.addEventListener('click', () => openDialog('sync-info-modal'));
-
-  document.getElementById('reset-demo-data-btn')?.addEventListener('click', async () => {
-    const ok = await requestConfirm({
-      title: 'Reiniciar tablero en blanco',
-      itemName: 'todos los datos actuales',
-      description: '¿Estás seguro de borrar perfiles, tareas, productos, cuotas e historial para dejar el tablero completamente limpio? Esta acción no se puede deshacer.',
-      confirmLabel: 'Sí, reiniciar',
-    });
-    if (!ok) return;
-    try {
-      await resetDemoData();
-      closeDialog('sync-info-modal');
-      uiState.activeProfileId = null;
-      try {
-        sessionStorage.removeItem(SESSION_PROFILE_KEY);
-      } catch {
-        // Ignorar
-      }
-      showToast('Tablero reiniciado en blanco.', 'success');
-    } catch (err) {
-      console.error(err);
-      showToast('No se pudo reiniciar el tablero.', 'error');
-    }
-  });
 
   document.getElementById('app-status-retry-btn')?.addEventListener('click', startSubscription);
   document.getElementById('selector-retry-btn')?.addEventListener('click', startSubscription);

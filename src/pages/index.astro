@@ -6,7 +6,6 @@ import ScheduleBoard from "../components/ScheduleBoard.astro";
 import ProductsBoard from "../components/ProductsBoard.astro";
 import ActivityLog from "../components/ActivityLog.astro";
 import ConfirmModal from "../components/ConfirmModal.astro";
-import SyncInfoModal from "../components/SyncInfoModal.astro";
 ---
 
 <Layout>
@@ -36,9 +35,8 @@ import SyncInfoModal from "../components/SyncInfoModal.astro";
       </footer>
     </div>
 
-    <!-- Modales globales -->
+    <!-- Modal global de doble confirmación -->
     <ConfirmModal />
-    <SyncInfoModal />
 
     <!-- Región de notificaciones flotantes (toasts) -->
     <div
