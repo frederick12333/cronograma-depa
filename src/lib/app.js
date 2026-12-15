@@ -64,6 +64,45 @@ function formatSoles(amount) {
   return `S/ ${safe.toFixed(2)}`;
 }
 
+function normalizeYapeDigits(raw) {
+  return String(raw ?? '').replace(/\D/g, '').slice(0, 9);
+}
+
+function formatYapeNumber(raw) {
+  const digits = normalizeYapeDigits(raw);
+  if (!digits) return '';
+  return digits.replace(/(\d{3})(?=\d)/g, '$1 ');
+}
+
+async function copyTextToClipboard(text) {
+  const value = String(text ?? '');
+  if (!value) return false;
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return true;
+    } catch {
+      // Usa el respaldo con textarea si el navegador restringe Clipboard API
+    }
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 function formatRelativeTime(ts) {
   if (!ts) return 'Ahora';
   const diffSec = Math.max(0, Math.floor((Date.now() - Number(ts)) / 1000));
@@ -2396,8 +2435,48 @@ function renderYapeCardHtml(purchase) {
         </div>
       </div>
 
-      <!-- Zona interactiva "Ya yapeé" (bloqueada a tu perfil) -->
-      <div class="mt-4 pt-3.5 border-t-2 border-dashed border-rule">
+      <!-- Datos para yapear y zona interactiva "Ya yapeé" (bloqueada a tu perfil) -->
+      <div class="mt-4 pt-3.5 border-t-2 border-dashed border-rule space-y-2.5">
+        ${(() => {
+          const yapeDigits = normalizeYapeDigits(purchase.yapeNumber);
+          const yapeFormatted = formatYapeNumber(yapeDigits);
+          const yapeName = String(purchase.yapeName ?? '').trim();
+          if (!yapeDigits && !yapeName) return '';
+          return `
+            <div class="p-3 rounded-[var(--radius-control)] border-2 border-yape bg-card shadow-[2px_2px_0px_#1E1B16] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-yape-dark tabular-mono">
+                  Yapear a:
+                </p>
+                ${
+                  yapeName
+                    ? `<p class="text-sm font-bold text-ink leading-tight break-words mt-0.5">${escapeHtml(yapeName)}</p>`
+                    : ''
+                }
+                ${
+                  yapeFormatted
+                    ? `<p class="text-base font-extrabold text-yape-dark tabular-mono tracking-wide mt-0.5">${escapeHtml(yapeFormatted)}</p>`
+                    : ''
+                }
+              </div>
+              ${
+                yapeDigits
+                  ? `
+                    <button
+                      type="button"
+                      data-copy-yape="${escapeHtml(yapeDigits)}"
+                      aria-label="Copiar número de Yape ${escapeHtml(yapeFormatted)}"
+                      class="tactile-btn min-h-[40px] px-3 py-1.5 bg-paper text-ink hover:bg-yape-tint text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 w-full sm:w-auto"
+                    >
+                      ${UI_ICONS.copy}
+                      <span>Copiar número</span>
+                    </button>
+                  `
+                  : ''
+              }
+            </div>
+          `;
+        })()}
         <div
           data-yape-drop-purchase="${escapeHtml(purchase.id)}"
           class="p-3 sm:p-3.5 rounded-[var(--radius-control)] border-2 border-dashed border-yape/60 bg-yape-tint/40 transition-all"
@@ -2471,6 +2550,29 @@ function renderYapeCardHtml(purchase) {
 }
 
 function bindYapeCardInteractions() {
+  document.querySelectorAll('[data-copy-yape]').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const digits = btn.getAttribute('data-copy-yape') || '';
+      if (!digits) return;
+      const ok = await copyTextToClipboard(digits);
+      if (!ok) {
+        showToast('No se pudo copiar el número. Cópialo manualmente.', 'warning');
+        return;
+      }
+      if (btn._copyTimer) window.clearTimeout(btn._copyTimer);
+      btn.innerHTML = `${UI_ICONS.check}<span>¡Copiado!</span>`;
+      btn.classList.remove('bg-paper', 'text-ink', 'hover:bg-yape-tint');
+      btn.classList.add('bg-sage', 'text-white', 'border-ink');
+      btn._copyTimer = window.setTimeout(() => {
+        if (!btn.isConnected) return;
+        btn.innerHTML = `${UI_ICONS.copy}<span>Copiar número</span>`;
+        btn.classList.remove('bg-sage', 'text-white');
+        btn.classList.add('bg-paper', 'text-ink', 'hover:bg-yape-tint');
+      }, 2000);
+    });
+  });
+
   document.querySelectorAll('[data-toggle-yape-self]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const purchaseId = btn.getAttribute('data-toggle-yape-self');
@@ -3026,10 +3128,16 @@ function openBuyRestockModal(productId) {
 
   const priceInput = document.getElementById('buy-restock-price');
   const splitInput = document.getElementById('buy-restock-split');
+  const yapeNumberInput = document.getElementById('buy-restock-yape-number');
+  const yapeNameInput = document.getElementById('buy-restock-yape-name');
   const buyerPaid = document.getElementById('buy-restock-buyer-paid');
   document.getElementById('buy-restock-price-error')?.classList.add('hidden');
+  document.getElementById('buy-restock-yape-number-error')?.classList.add('hidden');
+  document.getElementById('buy-restock-yape-name-error')?.classList.add('hidden');
   if (priceInput) priceInput.value = '';
   if (splitInput) splitInput.value = String(Math.max(1, getProfilesSorted().length || 5));
+  if (yapeNumberInput) yapeNumberInput.value = '';
+  if (yapeNameInput) yapeNameInput.value = '';
   if (buyerPaid) buyerPaid.checked = true;
 
   syncBuyRestockPreview();
@@ -3046,17 +3154,39 @@ async function handleBuyRestockSubmit(e) {
 
   const price = Number(document.getElementById('buy-restock-price')?.value) || 0;
   const splitCount = Math.max(1, Math.floor(Number(document.getElementById('buy-restock-split')?.value) || 1));
+  const yapeDigits = normalizeYapeDigits(document.getElementById('buy-restock-yape-number')?.value);
+  const yapeName = document.getElementById('buy-restock-yape-name')?.value.trim() || '';
   const buyerPaid = Boolean(document.getElementById('buy-restock-buyer-paid')?.checked);
   const priceErr = document.getElementById('buy-restock-price-error');
+  const yapeNumberErr = document.getElementById('buy-restock-yape-number-error');
+  const yapeNameErr = document.getElementById('buy-restock-yape-name-error');
 
+  let ok = true;
   if (price <= 0) {
     if (priceErr) {
       priceErr.textContent = 'Ingresa el precio total en Soles mayor a S/ 0.00.';
       priceErr.classList.remove('hidden');
     }
-    return;
-  }
-  priceErr?.classList.add('hidden');
+    ok = false;
+  } else priceErr?.classList.add('hidden');
+
+  if (yapeDigits.length !== 9) {
+    if (yapeNumberErr) {
+      yapeNumberErr.textContent = 'Ingresa un número de Yape de 9 dígitos (ej. 987 654 321).';
+      yapeNumberErr.classList.remove('hidden');
+    }
+    ok = false;
+  } else yapeNumberErr?.classList.add('hidden');
+
+  if (!yapeName) {
+    if (yapeNameErr) {
+      yapeNameErr.textContent = 'Escribe el nombre tal como aparece en Yape.';
+      yapeNameErr.classList.remove('hidden');
+    }
+    ok = false;
+  } else yapeNameErr?.classList.add('hidden');
+
+  if (!ok) return;
 
   const btn = document.getElementById('buy-restock-submit');
   if (btn) btn.disabled = true;
@@ -3078,6 +3208,8 @@ async function handleBuyRestockSubmit(e) {
       splitCount,
       participantIds: participants,
       paidIds,
+      yapeNumber: formatYapeNumber(yapeDigits),
+      yapeName,
       notes: 'Reposición del baño.',
       createdAt: Date.now(),
     });
@@ -3135,6 +3267,8 @@ function openOtherPurchaseModal() {
 
   document.getElementById('other-name-error')?.classList.add('hidden');
   document.getElementById('other-price-error')?.classList.add('hidden');
+  document.getElementById('other-yape-number-error')?.classList.add('hidden');
+  document.getElementById('other-yape-name-error')?.classList.add('hidden');
   otherPicker.hideSuggestions();
   uiState.otherModal.showAllIcons = false;
   uiState.otherModal.manualIcon = false;
@@ -3143,6 +3277,8 @@ function openOtherPurchaseModal() {
   document.getElementById('other-icon-input').value = 'bleach';
   document.getElementById('other-price-input').value = '';
   document.getElementById('other-split-input').value = String(Math.max(1, getProfilesSorted().length || 5));
+  document.getElementById('other-yape-number').value = '';
+  document.getElementById('other-yape-name').value = '';
   document.getElementById('other-buyer-paid').checked = true;
   document.getElementById('other-add-to-inventory').checked = true;
   document.getElementById('other-notes-input').value = '';
@@ -3165,6 +3301,8 @@ async function handleOtherPurchaseSubmit(e) {
   const icon = document.getElementById('other-icon-input')?.value || 'bleach';
   const price = Number(document.getElementById('other-price-input')?.value) || 0;
   const splitCount = Math.max(1, Math.floor(Number(document.getElementById('other-split-input')?.value) || 1));
+  const yapeDigits = normalizeYapeDigits(document.getElementById('other-yape-number')?.value);
+  const yapeName = document.getElementById('other-yape-name')?.value.trim() || '';
   const buyerPaid = Boolean(document.getElementById('other-buyer-paid')?.checked);
   const addToInventory = Boolean(document.getElementById('other-add-to-inventory')?.checked);
   const kind = document.querySelector('input[name="otherKind"]:checked')?.value || 'consumible';
@@ -3172,6 +3310,8 @@ async function handleOtherPurchaseSubmit(e) {
 
   const nameErr = document.getElementById('other-name-error');
   const priceErr = document.getElementById('other-price-error');
+  const yapeNumberErr = document.getElementById('other-yape-number-error');
+  const yapeNameErr = document.getElementById('other-yape-name-error');
 
   let ok = true;
   if (!name) {
@@ -3189,6 +3329,23 @@ async function handleOtherPurchaseSubmit(e) {
     }
     ok = false;
   } else priceErr?.classList.add('hidden');
+
+  if (yapeDigits.length !== 9) {
+    if (yapeNumberErr) {
+      yapeNumberErr.textContent = 'Ingresa un número de Yape de 9 dígitos (ej. 987 654 321).';
+      yapeNumberErr.classList.remove('hidden');
+    }
+    ok = false;
+  } else yapeNumberErr?.classList.add('hidden');
+
+  if (!yapeName) {
+    if (yapeNameErr) {
+      yapeNameErr.textContent = 'Escribe el nombre tal como aparece en Yape.';
+      yapeNameErr.classList.remove('hidden');
+    }
+    ok = false;
+  } else yapeNameErr?.classList.add('hidden');
+
   if (!ok) return;
 
   const btn = document.getElementById('other-purchase-submit');
@@ -3225,6 +3382,8 @@ async function handleOtherPurchaseSubmit(e) {
       splitCount,
       participantIds: participants,
       paidIds,
+      yapeNumber: formatYapeNumber(yapeDigits),
+      yapeName,
       notes,
       createdAt: Date.now(),
     });
@@ -3578,6 +3737,30 @@ function bindStaticEvents() {
   document.getElementById('product-delete-btn')?.addEventListener('click', () => {
     const id = document.getElementById('product-id-input')?.value;
     if (id) confirmDeleteProduct(id);
+  });
+
+  const bindYapePhoneFormatting = (inputId, errorId) => {
+    const input = document.getElementById(inputId);
+    input?.addEventListener('input', () => {
+      const digits = normalizeYapeDigits(input.value);
+      const formatted = formatYapeNumber(digits);
+      if (input.value !== formatted) input.value = formatted;
+      if (digits.length === 9) {
+        document.getElementById(errorId)?.classList.add('hidden');
+      }
+    });
+  };
+  bindYapePhoneFormatting('buy-restock-yape-number', 'buy-restock-yape-number-error');
+  bindYapePhoneFormatting('other-yape-number', 'other-yape-number-error');
+  document.getElementById('buy-restock-yape-name')?.addEventListener('input', (e) => {
+    if (e.target.value.trim()) {
+      document.getElementById('buy-restock-yape-name-error')?.classList.add('hidden');
+    }
+  });
+  document.getElementById('other-yape-name')?.addEventListener('input', (e) => {
+    if (e.target.value.trim()) {
+      document.getElementById('other-yape-name-error')?.classList.add('hidden');
+    }
   });
 
   document.getElementById('buy-restock-form')?.addEventListener('submit', handleBuyRestockSubmit);

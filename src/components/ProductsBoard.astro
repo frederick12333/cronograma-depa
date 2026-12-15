@@ -495,6 +495,45 @@ import { UI_ICONS } from "../lib/icons.js";
         </div>
       </div>
 
+      <fieldset class="p-3 rounded-[var(--radius-control)] border-2 border-yape bg-yape-tint/40 space-y-2.5">
+        <legend class="px-1 text-xs font-extrabold uppercase tracking-wider text-yape-dark tabular-mono">
+          Datos para que te yapeen
+        </legend>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="buy-restock-yape-number" class="block text-xs font-bold text-ink mb-1">
+              Número de Yape <span class="text-terra-dark">*</span>
+            </label>
+            <input
+              type="tel"
+              id="buy-restock-yape-number"
+              inputmode="numeric"
+              autocomplete="tel-national"
+              maxlength="11"
+              required
+              placeholder="987 654 321"
+              class="w-full min-h-[44px] px-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-bold tabular-mono text-ink placeholder:font-normal placeholder:text-ink-soft"
+            />
+            <p id="buy-restock-yape-number-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+          </div>
+
+          <div>
+            <label for="buy-restock-yape-name" class="block text-xs font-bold text-ink mb-1">
+              Nombre en Yape <span class="text-terra-dark">*</span>
+            </label>
+            <input
+              type="text"
+              id="buy-restock-yape-name"
+              maxlength="60"
+              required
+              placeholder="Ej. felipe torres"
+              class="w-full min-h-[44px] px-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-semibold text-ink placeholder:font-normal placeholder:text-ink-soft"
+            />
+            <p id="buy-restock-yape-name-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+          </div>
+        </div>
+      </fieldset>
+
       <label class="flex items-center gap-2.5 text-xs font-medium text-ink min-h-[40px]">
         <input type="checkbox" id="buy-restock-buyer-paid" checked class="w-4 h-4 accent-yape shrink-0" />
         <span>Ya cubrí mi parte (marcar mi Yape automáticamente)</span>
@@ -672,6 +711,45 @@ import { UI_ICONS } from "../lib/icons.js";
         <div class="min-h-[42px] px-3 py-1.5 rounded-[var(--radius-control)] bg-yape-tint border border-yape flex items-center justify-between">
           <span class="text-xs font-bold text-yape">Cuota c/u:</span>
           <span id="other-share-preview" class="tabular-mono text-base font-bold text-yape-dark">S/ 0.00</span>
+        </div>
+
+        <div class="p-3 rounded-[var(--radius-control)] border-2 border-yape bg-yape-tint/45 space-y-2.5">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-yape-dark tabular-mono">
+            Datos para que te yapeen
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="other-yape-number" class="block text-xs font-bold text-ink mb-1">
+                Número de Yape <span class="text-terra-dark">*</span>
+              </label>
+              <input
+                type="tel"
+                id="other-yape-number"
+                inputmode="numeric"
+                autocomplete="tel-national"
+                maxlength="11"
+                required
+                placeholder="987 654 321"
+                class="w-full min-h-[44px] px-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-bold tabular-mono text-ink placeholder:font-normal placeholder:text-ink-soft"
+              />
+              <p id="other-yape-number-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+            </div>
+
+            <div>
+              <label for="other-yape-name" class="block text-xs font-bold text-ink mb-1">
+                Nombre en Yape <span class="text-terra-dark">*</span>
+              </label>
+              <input
+                type="text"
+                id="other-yape-name"
+                maxlength="60"
+                required
+                placeholder="Ej. felipe torres "
+                class="w-full min-h-[44px] px-3 bg-card border-2 border-ink rounded-[var(--radius-control)] text-sm font-semibold text-ink placeholder:font-normal placeholder:text-ink-soft"
+              />
+              <p id="other-yape-name-error" class="mt-1 text-xs font-medium text-terra-dark hidden"></p>
+            </div>
+          </div>
         </div>
 
         <label class="flex items-center gap-2 text-xs font-medium text-ink">
